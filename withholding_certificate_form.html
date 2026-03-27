@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>หนังสือรับรองการหักภาษี ณ ที่จ่าย</title>
+  <style>
+    :root {
+      --ink: #1f1f1f;
+      --line: #2f2f2f;
+      --thin: #555;
+      --bg: #fff;
+      --page-width: 1024px;
+      --page-height: 1448px;
+      --page-scale: 0.7754;
+      --a4-width: calc(var(--page-width) * var(--page-scale));
+      --a4-height: calc(var(--page-height) * var(--page-scale));
+      --income-row-height: 28px;
+      --income-row-line: 1px;
+    }
+    * { box-sizing: border-box; }
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    body {
+      margin: 0;
+      background: #f1f1f1;
+      font-family: "TH Sarabun New", "Sarabun", "Noto Sans Thai", sans-serif;
+      color: var(--ink);
+    }
+    .page {
+      width: var(--a4-width);
+      min-height: var(--a4-height);
+      margin: 20px auto;
+      background: var(--bg);
+      position: relative;
+      box-shadow: 0 2px 14px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .page-scale {
+      width: var(--page-width);
+      min-height: var(--page-height);
+      padding: 26px 28px 28px;
+      transform: scale(var(--page-scale));
+      transform-origin: top left;
+    }
+    @media print {
+      body {
+        background: #fff;
+      }
+      .page {
+        margin: 0;
+        box-shadow: none;
+      }
+    }
+    .top-note {
+      font-size: 19px;
+      line-height: 1.1;
+      margin-left: 18px;
+    }
+    .top-note + .top-note { margin-top: 4px; }
+    .form {
+      border: 2px solid var(--line);
+      margin-top: 10px;
+      padding: 12px 10px 10px;
+      position: relative;
+    }
+    .title-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 180px;
+      align-items: start;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .title-row::before {
+      content: "";
+      display: block;
+    }
+    .title-wrap {
+      grid-column: 2;
+      text-align: center;
+    }
+    .title {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      font-size: 20px;
+      line-height: 1;
+    }
+    .book-no {
+      grid-column: 3;
+      font-size: 17px;
+      line-height: 1.9;
+      padding-top: 4px;
+    }
+    .dotted {
+      border-bottom: 1px dotted var(--thin);
+      display: inline-block;
+      min-width: 106px;
+      height: 18px;
+      vertical-align: baseline;
+    }
+    .section {
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px 9px;
+      margin-top: 4px;
+    }
+    .person-header {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 10px;
+      align-items: center;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .line-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: end;
+      column-gap: 8px;
+      margin-top: 4px;
+      font-size: 18px;
+    }
+    .line-row.address {
+      grid-template-columns: auto 1fr;
+    }
+    .field-line {
+      border-bottom: 1px dotted var(--thin);
+      height: 20px;
+      min-width: 30px;
+    }
+    .hint {
+      font-size: 15px;
+      color: #444;
+      margin-top: 1px;
+      margin-left: 28px;
+      font-style: italic;
+    }
+    .tax-id {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+      vertical-align: middle;
+    }
+    .tax-id .b {
+      width: 25px;
+      height: 25px;
+      border: 1.5px solid var(--line);
+      position: relative;
+    }
+    .tax-id .b.small { width: 23px; }
+    .tax-id .group {
+      display: inline-flex;
+      gap: 0;
+      border: 1.5px solid var(--line);
+      height: 25px;
+      overflow: hidden;
+    }
+    .tax-id .group span {
+      width: 20px;
+      border-right: 1px dotted #666;
+      display: block;
+    }
+    .tax-id .group span:last-child { border-right: 0; }
+
+    .mid-head {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-top: 6px;
+    }
+    .mid-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mid-left-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mid-title {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .mid-inline {
+      font-size: 20px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .mid-note {
+      font-size: 16px;
+      line-height: 1.1;
+      font-style: italic;
+      text-align: center;
+    }
+    .mid-options {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 18px;
+      row-gap: 16px;
+      padding-top: 6px;
+    }
+    .mid-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .mid-option.empty {
+      visibility: hidden;
+    }
+    .box {
+      width: 26px;
+      height: 26px;
+      border: 1.5px solid var(--line);
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .small-box { width: 22px; height: 22px; }
+    .ref-box {
+      width: 110px;
+      height: 28px;
+      border: 2px solid var(--line);
+      display: inline-block;
+    }
+    .mid-head .box {
+      width: 22px;
+      height: 22px;
+      margin-right: 0;
+    }
+    .mid-head .ref-box {
+      width: 220px;
+      height: 34px;
+    }
+    .muted-note {
+      font-size: 14px;
+      line-height: 1.1;
+      color: #444;
+      margin-top: 1px;
+    }
+
+    .income-table {
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .income-head,
+    .income-row,
+    .income-total,
+    .income-total-text {
+      display: grid;
+      grid-template-columns: 55% 15% 16% 14%;
+    }
+    .income-head > div,
+    .income-row > div,
+    .income-total > div,
+    .income-total-text > div {
+      border-right: 2px solid var(--line);
+    }
+    .income-head > div,
+    .income-total > div,
+    .income-total-text > div {
+      min-height: 100%;
+    }
+    .income-head > div:last-child,
+    .income-row > div:last-child,
+    .income-total > div:last-child,
+    .income-total-text > div:last-child { border-right: 0; }
+    .income-head {
+      min-height: 58px;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      align-items: stretch;
+      border-bottom: 2px solid var(--line);
+    }
+    .income-head > div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 6px;
+    }
+    .income-body {
+      display: grid;
+      grid-template-columns: 55% 15% 16% 14%;
+      min-height: calc(var(--income-row-height) * 24);
+    }
+    .income-body > div {
+      border-right: 2px solid var(--line);
+      position: relative;
+    }
+    .income-body > div:last-child { border-right: 0; }
+    .left-text {
+      padding: 0;
+      font-size: 18px;
+      line-height: 1.1;
+      display: flex;
+      flex-direction: column;
+    }
+    .income-line {
+      min-height: var(--income-row-height);
+      padding: 3px 10px 0 12px;
+      display: flex;
+      align-items: flex-start;
+      white-space: nowrap;
+    }
+    .income-line.indent1 { padding-left: 34px; }
+    .income-line.indent2 { padding-left: 58px; }
+    .income-line.indent3 { padding-left: 82px; }
+    .left-text .fill-dot {
+      display: inline-block;
+      min-width: 80px;
+      border-bottom: 1px dotted var(--thin);
+      height: 0.9em;
+      vertical-align: bottom;
+      margin-left: 2px;
+    }
+    .col-lines {
+      background-image: linear-gradient(
+        to bottom,
+        transparent calc(var(--income-row-height) - var(--income-row-line)),
+        rgba(80, 80, 80, 0.92) calc(var(--income-row-height) - var(--income-row-line)),
+        rgba(80, 80, 80, 0.92) var(--income-row-height)
+      );
+      background-size: 100% var(--income-row-height);
+      background-position: left top;
+      background-repeat: repeat-y;
+      background-origin: border-box;
+      background-clip: border-box;
+    }
+    .income-total {
+      min-height: 38px;
+      border-top: 2px solid var(--line);
+      font-size: 18px;
+      font-weight: 700;
+      align-items: stretch;
+      text-align: center;
+    }
+    .income-total > div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .income-total > div:first-child {
+      grid-column: 1 / span 2;
+      border-right: 2px solid var(--line);
+      justify-content: flex-end;
+      text-align: right;
+      padding-right: 12px;
+    }
+    .income-total > div:nth-child(2) { grid-column: 3; }
+    .income-total > div:nth-child(3) { grid-column: 4; }
+
+    .income-total-text {
+      min-height: 30px;
+      border-top: 2px solid var(--line);
+      font-size: 17px;
+      align-items: stretch;
+    }
+    .income-total-text > div:first-child {
+      grid-column: 1 / span 4;
+      display: flex;
+      align-items: center;
+      padding-left: 20px;
+      font-weight: 400;
+      background: linear-gradient(to right, transparent 0 30%, #ddd 30% 100%);
+    }
+    .note-italic {
+      font-style: italic;
+    }
+
+    .ml-2 {
+        margin-left: 2px;
+    }
+
+    .fund-row {
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      margin-top: 6px;
+      padding: 4px 10px 3px;
+      font-size: 16px;
+      line-height: 1.05;
+    }
+    .long-dot { display: inline-block; border-bottom: 1px dotted var(--thin); min-width: 130px; height: 0.9em; vertical-align: bottom; }
+    .amount-dot { display: inline-block; border-bottom: 1px dotted var(--thin); min-width: 76px; height: 0.9em; vertical-align: bottom; }
+
+    .payment-row {
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      margin-top: 6px;
+      padding: 3px 10px 2px;
+      display: grid;
+      grid-template-columns: 88px repeat(4, 1fr);
+      gap: 8px;
+      align-items: center;
+      font-size: 16px;
+    }
+    .payment-row .stretch-dot {
+      display: inline-block;
+      min-width: 170px;
+      border-bottom: 1px dotted var(--thin);
+      height: 0.9em;
+      vertical-align: bottom;
+      margin-left: 2px;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 39% 61%;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .warning,
+    .certify {
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      min-height: 116px;
+      padding: 8px 12px 6px;
+      position: relative;
+    }
+    .warning-title {
+      font-size: 15px;
+      font-weight: 400;
+      position: absolute;
+      top: 8px;
+      left: 12px;
+    }
+    .warning p {
+      margin: 0;
+      padding: 0 8px 0 58px;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.42;
+    }
+    .certify-body {
+      padding: 2px 86px 0 8px;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.25;
+    }
+    .certify-top {
+      white-space: nowrap;
+    }
+    .certify-sign {
+      margin-top: 4px;
+      white-space: nowrap;
+    }
+    .certify-date {
+      margin-top: 5px;
+    }
+    .sig-line {
+      display: inline-block;
+      min-width: 210px;
+      border-bottom: 1px dotted var(--thin);
+      height: 0.9em;
+      vertical-align: bottom;
+      margin: 0 3px;
+    }
+    .date-line {
+      display: inline-block;
+      min-width: 186px;
+      border-bottom: 1px dotted var(--thin);
+      height: 0.9em;
+      vertical-align: bottom;
+    }
+    .stamp {
+      position: absolute;
+      right: 16px;
+      top: 37px;
+      width: 68px;
+      height: 68px;
+      border: 2px solid var(--line);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.2;
+      background: #fff;
+    }
+    .footnote {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 18px;
+      line-height: 1.32;
+    }
+    .footnote-title {
+      font-weight: 700;
+      padding-top: 1px;
+    }
+    .footnote-body {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      column-gap: 10px;
+      align-items: start;
+    }
+    .footnote ol {
+      margin: 0;
+      padding-left: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="page-scale">
+    <div class="top-note">ฉบับที่ 1 <span style="font-weight:400">(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี)</span></div>
+    <div class="top-note">ฉบับที่ 2 <span style="font-weight:400">(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน)</span></div>
+
+    <div class="form">
+      <div class="title-row">
+        <div class="title-wrap">
+          <div class="title">หนังสือรับรองการหักภาษี ณ ที่จ่าย</div>
+          <div class="subtitle">ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร</div>
+        </div>
+        <div class="book-no">
+          เล่มที่<span class="dotted"></span><br>
+          เลขที่<span class="dotted"></span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="person-header">
+          <div>ผู้มีหน้าที่หักภาษี ณ ที่จ่าย : -</div>
+          <div>เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)*
+            <span class="tax-id">
+              <span class="b small"></span>
+              <span class="group"><span></span><span></span><span></span><span></span><span></span></span>
+              <span class="group"><span></span><span></span><span></span><span></span><span></span></span>
+              <span class="group"><span></span><span></span><span></span></span>
+              <span class="b small"></span>
+            </span>
+          </div>
+        </div>
+        <div class="line-row">
+          <div>ชื่อ</div>
+          <div class="field-line"></div>
+          <div>เลขประจำตัวผู้เสียภาษีอากร</div>
+          <div class="tax-id">
+            <span class="b small"></span>
+            <span class="group"><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="group"><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="group"><span></span><span></span><span></span></span>
+            <span class="b small"></span>
+          </div>
+        </div>
+        <div class="hint">(ให้ระบุว่าเป็น บุคคล นิติบุคคล บริษัท สมาคม หรือคณะบุคคล)</div>
+        <div class="line-row address">
+          <div>ที่อยู่</div>
+          <div class="field-line"></div>
+        </div>
+        <div class="hint">(ให้ระบุ ชื่ออาคาร/หมู่บ้าน ห้องเลขที่ ชั้นที่ เลขที่ ตรอก/ซอย หมู่ที่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด)</div>
+      </div>
+
+      <div class="section">
+        <div class="person-header">
+          <div>ผู้ถูกหักภาษี ณ ที่จ่าย : -</div>
+          <div>เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)*
+            <span class="tax-id">
+              <span class="b small"></span>
+              <span class="group"><span></span><span></span><span></span><span></span><span></span></span>
+              <span class="group"><span></span><span></span><span></span><span></span><span></span></span>
+              <span class="group"><span></span><span></span><span></span></span>
+              <span class="b small"></span>
+            </span>
+          </div>
+        </div>
+        <div class="line-row">
+          <div>ชื่อ</div>
+          <div class="field-line"></div>
+          <div>เลขประจำตัวผู้เสียภาษีอากร</div>
+          <div class="tax-id">
+            <span class="b small"></span>
+            <span class="group"><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="group"><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="group"><span></span><span></span><span></span></span>
+            <span class="b small"></span>
+          </div>
+        </div>
+        <div class="hint">(ให้ระบุว่าเป็น บุคคล นิติบุคคล บริษัท สมาคม หรือคณะบุคคล)</div>
+        <div class="line-row address">
+          <div>ที่อยู่</div>
+          <div class="field-line"></div>
+        </div>
+        <div class="hint">(ให้ระบุ ชื่ออาคาร/หมู่บ้าน ห้องเลขที่ ชั้นที่ เลขที่ ตรอก/ซอย หมู่ที่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด)</div>
+
+        <div class="mid-head">
+          <div class="mid-left">
+            <div class="mid-left-top">
+              <div class="mid-title">ลำดับที่</div>
+              <span class="ref-box"></span>
+              <div class="mid-inline">ในแบบ</div>
+            </div>
+            <div class="mid-note">(ให้สามารถอ้างอิงหรือสอบยันกันได้ระหว่างลำดับที่ตาม<br>หนังสือรับรองฯ กับแบบยื่นรายการภาษีหักที่จ่าย)</div>
+          </div>
+          <div class="mid-options">
+            <div class="mid-option"><span class="box"></span><span>(1) ภ.ง.ด.1ก</span></div>
+            <div class="mid-option"><span class="box"></span><span>(2) ภ.ง.ด.1ก พิเศษ</span></div>
+            <div class="mid-option"><span class="box"></span><span>(3) ภ.ง.ด.2</span></div>
+            <div class="mid-option"><span class="box"></span><span>(4) ภ.ง.ด.3</span></div>
+            <div class="mid-option"><span class="box"></span><span>(5) ภ.ง.ด.2ก</span></div>
+            <div class="mid-option"><span class="box"></span><span>(6) ภ.ง.ด.3ก</span></div>
+            <div class="mid-option"><span class="box"></span><span>(7) ภ.ง.ด.53</span></div>
+            <div class="mid-option empty"><span class="box"></span><span>(8)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="income-table">
+        <div class="income-head">
+          <div>ประเภทเงินได้พึงประเมินที่จ่าย</div>
+          <div>วัน เดือน<br>หรือปีภาษี ที่จ่าย</div>
+          <div>จำนวนเงินที่จ่าย</div>
+          <div>ภาษีที่หัก<br>และนำส่งไว้</div>
+        </div>
+        <div class="income-body">
+          <div class="left-text">
+            <div class="income-line">1. เงินเดือน ค่าจ้าง เบี้ยเลี้ยง โบนัส ฯลฯ ตามมาตรา 40 (1)</div>
+            <div class="income-line">2. ค่าธรรมเนียม ค่านายหน้า ฯลฯ ตามมาตรา 40 (2)</div>
+            <div class="income-line">3. ค่าแห่งลิขสิทธิ์ ฯลฯ ตามมาตรา 40 (3)</div>
+            <div class="income-line">4. (ก) ดอกเบี้ย ฯลฯ ตามมาตรา 40 (4) (ก)</div>
+            <div class="income-line indent1">(ข) เงินปันผล เงินส่วนแบ่งกำไร ฯลฯ ตามมาตรา 40 (4) (ข)</div>
+            <div class="income-line indent2">(1) กรณีผู้ได้รับเงินปันผลได้รับเครดิตภาษี โดยจ่ายจาก</div>
+            <div class="income-line indent3">กำไรสุทธิของกิจการที่ต้องเสียภาษีเงินได้นิติบุคคลในอัตราดังนี้</div>
+            <div class="income-line indent3">(1.1) อัตราร้อยละ 30 ของกำไรสุทธิ</div>
+            <div class="income-line indent3">(1.2) อัตราร้อยละ 25 ของกำไรสุทธิ</div>
+            <div class="income-line indent3">(1.3) อัตราร้อยละ 20 ของกำไรสุทธิ</div>
+            <div class="income-line indent3">(1.4) อัตราอื่น ๆ (ระบุ)<span class="fill-dot"></span> ของกำไรสุทธิ</div>
+            <div class="income-line indent2">(2) กรณีผู้ได้รับเงินปันผลไม่ได้รับเครดิตภาษี เนื่องจากจ่ายจาก</div>
+            <div class="income-line indent3">(2.1) กำไรสุทธิของกิจการที่ได้รับยกเว้นภาษีเงินได้นิติบุคคล</div>
+            <div class="income-line indent3">(2.2) เงินปันผลหรือเงินส่วนแบ่งของกำไรที่ได้รับยกเว้นไม่ต้องนำมารวม</div>
+            <div class="income-line indent3">คำนวณเป็นรายได้เพื่อเสียภาษีเงินได้นิติบุคคล</div>
+            <div class="income-line indent3">(2.3) กำไรสุทธิส่วนที่ได้หักผลขาดทุนสุทธิยกมาไม่เกิน 5 ปี</div>
+            <div class="income-line indent3">ก่อนรอบระยะเวลาบัญชีปีปัจจุบัน</div>
+            <div class="income-line indent3">(2.4) กำไรที่รับรู้ทางบัญชีโดยวิธีส่วนได้เสีย (equity method)</div>
+            <div class="income-line indent3">(2.5) อื่น ๆ (ระบุ)<span class="fill-dot" style="min-width:220px"></span></div>
+            <div class="income-line">5. การจ่ายเงินได้ที่ต้องหักภาษี ณ ที่จ่าย ตามคำสั่งกรมสรรพากรที่ออกตามมาตรา</div>
+            <div class="income-line indent1">3 เตรส เช่น รางวัล ส่วนลดหรือประโยชน์ใด ๆ เนื่องจากการส่งเสริมการขาย รางวัล</div>
+            <div class="income-line indent1">ในการประกวด การแข่งขัน การชิงโชค ค่าแสดงของนักแสดงสาธารณะ ค่าจ้าง</div>
+            <div class="income-line indent1">ทำของ ค่าโฆษณา ค่าเช่า ค่าขนส่ง ค่าบริการ ค่าเบี้ยประกันวินาศภัย ฯลฯ</div>
+            <div class="income-line">6. อื่น ๆ (ระบุ)<span class="fill-dot" style="min-width:400px"></span></div>
+          </div>
+          <div class="col-lines"></div>
+          <div class="col-lines"></div>
+          <div class="col-lines"></div>
+        </div>
+        <div class="income-total">
+          <div>รวมเงินที่จ่ายและภาษีที่หักนำส่ง</div>
+          <div></div>
+          <div></div>
+        </div>
+        <div class="income-total-text">
+          <div><b>รวมเงินภาษีที่หักนำส่ง</b> <span class="ml-2 note-italic">(ตัวอักษร)</span></div>
+        </div>
+      </div>
+
+      <div class="fund-row">
+        เงินที่จ่ายเข้า กบข./กสจ./กองทุนสงเคราะห์ครูโรงเรียนเอกชน<span class="long-dot"></span>บาท&nbsp;&nbsp;
+        กองทุนประกันสังคม<span class="amount-dot"></span>บาท&nbsp;&nbsp;
+        กองทุนสำรองเลี้ยงชีพ<span class="amount-dot"></span>บาท
+      </div>
+
+      <div class="payment-row">
+        <div>ผู้จ่ายเงิน</div>
+        <div><span class="small-box box"></span>(1) หัก ณ ที่จ่าย</div>
+        <div><span class="small-box box"></span>(2) ออกให้ตลอดไป</div>
+        <div><span class="small-box box"></span>(3) ออกให้ครั้งเดียว</div>
+        <div><span class="small-box box"></span>(4) อื่น ๆ <span class="note-italic">(ระบุ)........................................</span></div>
+      </div>
+
+      <div class="bottom-grid">
+        <div class="warning">
+          <div class="warning-title">คำเตือน</div>
+          <p>
+            ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย<br>
+            ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวล<br>
+            รัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35<br>
+            แห่งประมวลรัษฎากร
+          </p>
+        </div>
+        <div class="certify">
+          <div class="certify-body">
+            <div class="certify-top">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ</div>
+            <div class="certify-sign">ลงชื่อ<span class="sig-line"></span>ผู้จ่ายเงิน</div>
+            <div class="certify-date"><span class="date-line"></span></div>
+            <div><span class="note-italic">(วัน เดือน ปี ที่ออกหนังสือรับรองฯ)</span></div>
+          </div>
+          <div class="stamp">ประทับตรา<br>นิติบุคคล<br>(ถ้ามี)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footnote">
+      <div class="footnote-title">หมายเหตุ</div>
+      <div class="footnote-body">
+        <div>เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)* หมายถึง</div>
+        <ol>
+          <li>กรณีบุคคลธรรมดาไทย ให้ใช้เลขประจำตัวประชาชนของกรมการปกครอง</li>
+          <li>กรณีนิติบุคคล ให้ใช้เลขทะเบียนนิติบุคคลของกรมพัฒนาธุรกิจการค้า</li>
+          <li>กรณีอื่น ๆ นอกเหนือจาก 1. และ 2. ให้ใช้เลขประจำตัวผู้เสียภาษีอากร (13 หลัก) ของกรมสรรพากร</li>
+        </ol>
+      </div>
+    </div>
+    </div>
+  </div>
+</body>
+</html>
